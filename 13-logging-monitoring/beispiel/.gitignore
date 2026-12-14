@@ -1,0 +1,6 @@
+# Geheimnisse niemals committen
+.env
+05-grafana-cloud/secrets/
+# Laufzeitdateien aus den Python-Übungen
+*.log
+__pycache__/

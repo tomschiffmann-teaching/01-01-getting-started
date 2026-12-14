@@ -1,0 +1,39 @@
+# Ein kompletter (kleiner) Monitoring-Stack:
+#   app        -> unsere Beispiel-App, Metriken unter :8000/metrics
+#   prometheus -> sammelt & speichert die Metriken, Abfrage-UI unter :9090
+#   grafana    -> zeichnet Dashboards aus Prometheus-Daten, UI unter :3000
+
+services:
+  app:
+    build: ./app
+    ports:
+      - "8000:8000" # damit du die Rohmetriken selbst per curl abrufen kannst
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      # Ohne Login-Abfrage für die Übung.
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      # Optionaler E-Mail-Alarm (Aufgabe 6). Die Werte kommen aus einer .env-Datei
+      # neben dieser Datei; ohne .env bleibt SMTP einfach ausgeschaltet.
+      - GF_SMTP_ENABLED=${SMTP_ENABLED:-false}
+      - GF_SMTP_HOST=${SMTP_HOST:-smtp.gmail.com:587}
+      - GF_SMTP_USER=${SMTP_USER:-}
+      - GF_SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - GF_SMTP_FROM_ADDRESS=${SMTP_USER:-grafana@example.com}
+    volumes:
+      # Verbindet Prometheus beim Start automatisch als Datenquelle.
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus

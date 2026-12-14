@@ -1,0 +1,15 @@
+# Prometheus-Konfiguration: WEN abfragen (scrapen) und WIE OFT.
+
+global:
+  scrape_interval: 5s        # alle 5 Sekunden /metrics jedes Ziels abrufen
+
+scrape_configs:
+  # Unsere Beispiel-App. 'app' ist der Service-Name aus docker-compose (Docker-DNS löst ihn auf).
+  - job_name: "sample-app"
+    static_configs:
+      - targets: ["app:8000"]
+
+  # Prometheus überwacht sich selbst (praktisch zum Prüfen).
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,27 @@
+{
+  "name": "shop-tests",
+  "version": "1.0.0",
+  "description": "Kapitel 14: Testen mit Jest am Beispiel eines kleinen Online-Shops",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "jest",
+    "test:abdeckung": "jest --coverage",
+    "test:integration": "jest --roots \"<rootDir>/integration\"",
+    "test:loesung": "jest --rootDir loesung",
+    "test:integration:loesung": "jest --rootDir loesung --roots \"<rootDir>/integration\""
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/src",
+      "<rootDir>/tests"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js"
+    ]
+  },
+  "devDependencies": {
+    "jest": "30.5.2"
+  }
+}
