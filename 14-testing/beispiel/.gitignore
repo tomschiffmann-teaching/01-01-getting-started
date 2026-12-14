@@ -1,0 +1,4 @@
+# Wird von "npm install" erzeugt und gehört nicht ins Repository
+node_modules/
+# Wird von "npm run test:abdeckung" erzeugt
+coverage/

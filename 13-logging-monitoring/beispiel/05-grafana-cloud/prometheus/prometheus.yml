@@ -1,0 +1,28 @@
+# Prometheus-Konfiguration für Grafana Cloud.
+# Wie in Aufgabe 4 wird die App lokal alle 5 s abgefragt - ZUSÄTZLICH schickt
+# Prometheus jede Messung per "remote_write" an deinen Grafana-Cloud-Stack.
+#
+#  ┌─────┐ scrape ┌────────────┐ remote_write (HTTPS) ┌──────────────────────┐
+#  │ app │◀───────│ Prometheus │─────────────────────▶│ Grafana Cloud (Mimir)│
+#  └─────┘        └────────────┘                      └──────────────────────┘
+#
+# TODO: Die beiden Platzhalter <...> durch die Werte aus deinem Grafana-Cloud-Portal
+#       ersetzen (Readme, Zusatzaufgabe, Schritt 2). Beide Werte sind KEIN Geheimnis.
+#       Das Geheimnis (der Token) liegt in secrets/grafana-cloud-token (wird nicht committet).
+
+global:
+  scrape_interval: 15s       # Free-Tier schonen: 15 s statt 5 s reichen völlig
+  external_labels:
+    # Hängt an jede Zeitreihe ein Label - so erkennst du deine Daten in der Cloud wieder.
+    umgebung: "kurs-laptop"
+
+scrape_configs:
+  - job_name: "sample-app"
+    static_configs:
+      - targets: ["app:8000"]
+
+remote_write:
+  - url: "<REMOTE-WRITE-URL>"   # z. B. https://prometheus-prod-24-prod-eu-west-2.grafana.net/api/prom/push
+    basic_auth:
+      username: "<INSTANCE-ID>"   # Zahl, z. B. "1234567"
+      password_file: /etc/prometheus/secrets/grafana-cloud-token

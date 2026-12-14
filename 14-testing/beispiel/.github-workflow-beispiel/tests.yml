@@ -1,0 +1,34 @@
+# GitHub-Actions-Workflow: führt bei jedem Push und Pull Request alle Tests aus.
+#
+# So benutzt du die Datei in DEINEM Repository:
+#   1. Lege im Hauptordner deines Repositories den Ordner .github/workflows/ an.
+#   2. Kopiere diese Datei dorthin:  .github/workflows/tests.yml
+#   3. Neben .github/ müssen src/, tests/, package.json und package-lock.json liegen.
+#
+# Schlägt EIN Test fehl, beendet sich "npm test" mit Exit-Code 1 -> der Job wird rot.
+
+name: Tests
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v5
+
+      - name: Node.js installieren
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Pakete installieren
+        run: npm ci
+
+      - name: Tests ausführen
+        run: npm test

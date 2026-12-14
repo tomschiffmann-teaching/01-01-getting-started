@@ -1,0 +1,29 @@
+# Zwei kleine Dienste. Kein Dockerfile nötig: wir nutzen das offizielle Python-Image
+# und mounten unser Skript hinein. Beide loggen nach stdout, Docker fängt das ab -
+# genau das liest `docker compose logs`.
+
+services:
+  web:
+    image: python:3.12-slim
+    # -u = ungepufferte Ausgabe, damit Logs sofort erscheinen (wichtig in Containern!)
+    command: python -u /app/app.py
+    volumes:
+      - ./app.py:/app/app.py:ro
+    # Logging-TREIBER konfigurieren: Logs als JSON-Dateien speichern, aber ROTIEREN,
+    # damit sie nie die Platte füllen (max. 3 Dateien à 1 MB).
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"
+
+  worker:
+    image: python:3.12-slim
+    command: python -u /app/worker.py
+    volumes:
+      - ./worker.py:/app/worker.py:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "3"

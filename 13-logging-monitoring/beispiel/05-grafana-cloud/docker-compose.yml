@@ -1,0 +1,19 @@
+# Zusatzaufgabe: Metriken an Grafana Cloud senden.
+#   app        -> dieselbe Beispiel-App wie in 04-metriken-dashboards
+#   prometheus -> sammelt lokal und schickt per remote_write an Grafana Cloud
+# Eine lokale Grafana brauchen wir nicht mehr - die läuft jetzt in der Cloud.
+
+services:
+  app:
+    build: ../04-metriken-dashboards/app
+    ports:
+      - "8000:8000"
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Der Token wird als Datei hineingereicht - er steht NIE in einer YAML-Datei im Git.
+      - ./secrets:/etc/prometheus/secrets:ro
