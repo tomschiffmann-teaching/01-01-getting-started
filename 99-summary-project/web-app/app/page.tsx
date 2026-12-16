@@ -9,12 +9,25 @@ export default function Home() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [fehler, setFehler] = useState("");
 
-  function handleLogin() {
-    alert(`Username: ${username}\nPassword: ${password}`);
-    console.log("Username:", username);
-    console.log("Password:", password);
-    router.push("/profile");
+  async function handleLogin() {
+    setFehler("");
+
+    // Die Prüfung passiert auf dem Server: app/api/login/route.ts
+    const antwort = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+
+    if (antwort.ok) {
+      router.push("/profile");
+      return;
+    }
+
+    const daten = await antwort.json().catch(() => ({}));
+    setFehler(daten.fehler ?? "Login fehlgeschlagen");
   }
 
   return (
@@ -31,6 +44,12 @@ export default function Home() {
           secure
           onChangeText={setPassword}
         />
+
+        {fehler && (
+          <p role="alert" className="my-2 font-semibold text-red-600">
+            {fehler}
+          </p>
+        )}
 
         <CustomBtn text="Login" onClick={handleLogin} />
       </main>

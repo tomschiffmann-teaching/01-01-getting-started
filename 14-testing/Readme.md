@@ -1201,22 +1201,37 @@ Bei einem Fehler soll die Datenbank **leer bleiben**. Das kann nur ein Integrati
 ```
 99-summary-project/web-app/     ← hier im Terminal sein
 ├── package.json                (gibt es schon)
-├── playwright.config.ts        (gibt es schon, Einstellungen)
+├── compose.yaml                (gibt es schon, Postgres-Datenbank in Docker)
+├── lib/models/index.ts         (gibt es schon, Tabellen als Sequelize-Models)
+├── db/seed.ts                  (gibt es schon, legt die Testbenutzer an)
+├── app/api/login/route.ts      (gibt es schon, Login-API auf dem Server)
 ├── app/                        (die Web-App, wird getestet)
-├── e2e/login.spec.ts           (gibt es schon, die 6 Tests)
+├── playwright.config.ts        (gibt es schon, Einstellungen)
+├── e2e/global-setup.ts         (gibt es schon, startet DB + Seed, bevor die Tests laufen)
+├── e2e/global-teardown.ts      (gibt es schon, fährt die DB danach wieder herunter)
+├── e2e/login.spec.ts           (gibt es schon, die 9 Tests)
 └── node_modules/               ← entsteht durch npm install
 ```
 
-Die Tests sind schon fertig. Sie prüfen **eure eigene Web-App** aus `99-summary-project/web-app` (Login-Seite und Profilseite). Das Werkzeug heißt **Playwright**.
+**Zusätzlich nötig:** **Docker Desktop** muss laufen (für die Datenbank).
+
+Die Tests sind schon fertig. Sie prüfen **eure eigene Web-App** aus `99-summary-project/web-app`, und zwar mit einem **echten Login gegen eine Datenbank**. Das Werkzeug heißt **Playwright**.
 
 ```
-  Playwright ──steuert──►  Chrome  ──►  eure Web-App (Next.js)
-                             │
-         „tippe max ein“     │   Login-Seite ──Klick auf Login──►  /profile
-         „klicke Login“      │
-                             ▼
-         prüft: Ist die Adresse jetzt /profile? Ist der Logout-Button zu sehen?
+  Playwright ──steuert──►  Chrome  ──►  Next.js-Seite  ──►  /api/login (Server)  ──►  Postgres (Docker)
+                             │                                    │                       ▲
+         „tippe max ein“     │                       Passwort prüfen, Session anlegen     │
+         „klicke Login“      │                                                            │
+                             ▼                                           Seed: Testbenutzer max, anna
+         prüft: Steht auf /profile „Willkommen, Max Mustermann“ (der Name kommt aus der Datenbank)?
 ```
+
+**Die Testbenutzer** legt das Seed-Skript `db/seed.ts` an:
+
+| Username | Passwort | Name auf der Profilseite |
+| --- | --- | --- |
+| `max` | `geheim123` | Max Mustermann |
+| `anna` | `passwort456` | Anna Schmidt |
 
 ### Schritt 1: Installieren
 
@@ -1226,29 +1241,49 @@ cd 99-summary-project/web-app
 # oder, falls du noch in 14-testing/beispiel bist:
 cd ../../99-summary-project/web-app
 
-npm install                          # Pakete installieren, auch Playwright
+npm install                          # Pakete installieren, auch Playwright und Sequelize
 npx playwright install chromium      # Test-Browser laden (einmalig, ca. 100 MB)
 ```
 
+### Schritt 2: Datenbank starten und befüllen
+
+```bash
+npm run db:start      # Postgres-Container starten (docker compose up -d --wait)
+npm run db:seed       # Tabellen aus den Sequelize-Models anlegen + Testbenutzer einfügen
+```
+
+**Das solltest du sehen:**
+
+```
+✅ Tabellen aus den Models neu angelegt
+✅ Benutzer angelegt: max / geheim123
+✅ Benutzer angelegt: anna / passwort456
+```
+
+Jetzt kannst du dich auch **von Hand** anmelden: `npm run dev`, dann http://localhost:3000 öffnen und mit `max` / `geheim123` einloggen (beenden mit `Strg + C`).
+
+> Für die Tests musst du das **nicht** von Hand machen: `npm run test:e2e` und `npm run test:e2e:ui` starten und seeden die Datenbank selbst (`e2e/global-setup.ts`) und fahren sie am Ende wieder herunter (`e2e/global-teardown.ts`). So starten die Tests immer mit **denselben Testdaten**, egal was vorher in der Datenbank passiert ist.
+
 > **WSL:** Dort fehlen dem Browser oft Systempakete. Nimm stattdessen `npx playwright install --with-deps chromium` (fragt nach deinem Ubuntu-Passwort).
 
-### Schritt 2: Tests im UI-Modus ansehen
+### Schritt 3: Tests im UI-Modus ansehen
 
 ```bash
 npm run test:e2e:ui
 ```
 
-Playwright startet die Web-App selbst und öffnet ein Fenster:
+Playwright startet zuerst die Datenbank und den Seed (das dauert beim ersten Mal ein paar Sekunden), dann die Web-App, und öffnet ein Fenster:
 
-1. Links siehst du die Datei `login.spec.ts` mit **6 Tests**.
-2. Klicke oben links auf **▶ (Run all)**. Die Tests laufen nacheinander und bekommen einen grünen Haken.
-3. Klicke einen Test an, z. B. **„Login zeigt die Eingaben im Hinweisfenster und öffnet das Profil“**.
-4. In der Mitte siehst du **jeden Schritt** (`fill`, `click`, `expect` …). Fährst du mit der Maus darüber, zeigt das große Bild, wie die Seite **genau in diesem Moment** aussah.
-5. Unten unter **Source** siehst du den passenden Code.
+1. Links siehst du `login.spec.ts` mit **9 Tests** (aufklappen mit dem Pfeil).
+2. Klicke oben links auf **▶ (Run all)**. Jeder Test bekommt einen grünen Haken. Du kannst beliebig oft auf ▶ klicken, die Testbenutzer bleiben dieselben.
+3. Schließt du das Fenster, fährt Playwright den Datenbank-Container wieder herunter.
+4. Klicke einen Test an, z. B. **„Login mit richtigen Daten öffnet das Profil“** oder **„falsches Passwort zeigt eine Fehlermeldung“**.
+5. In der Mitte siehst du **jeden Schritt** (`fill`, `click`, `expect` …). Fährst du mit der Maus darüber, zeigt das große Bild, wie die Seite **genau in diesem Moment** aussah.
+6. Unten unter **Source** siehst du den passenden Code.
 
 > **WSL ohne eigenes Fenster?** Starte den UI-Modus im Browser: `npx playwright test --ui-port=8080` und öffne dann in Windows http://localhost:8080.
 
-### Schritt 3 (optional): Ohne Fenster ausführen
+### Schritt 4 (optional): Ohne Fenster ausführen
 
 So laufen die Tests später auch in der Pipeline, ganz ohne sichtbaren Browser:
 
@@ -1257,11 +1292,16 @@ npm run test:e2e
 ```
 
 ```
-Running 6 tests using …
+✅ Tabellen aus den Models neu angelegt
+✅ Benutzer angelegt: max / geheim123
+✅ Benutzer angelegt: anna / passwort456
+Running 9 tests using …
   ✓  1 [chromium] › e2e/login.spec.ts › Login-Seite › zeigt Username, Passwort und Login-Button
-  ✓  2 [chromium] › e2e/login.spec.ts › Login-Seite › das Passwort wird beim Tippen verdeckt
+  ✓  3 [chromium] › e2e/login.spec.ts › Login-Seite › Login mit richtigen Daten öffnet das Profil
+  ✓  5 [chromium] › e2e/login.spec.ts › Login-Seite › falsches Passwort zeigt eine Fehlermeldung
+  ✓  8 [chromium] › e2e/login.spec.ts › Profil-Seite › ist ohne Login nicht erreichbar
   ...
-  6 passed
+  9 passed
 ```
 
 ### Einen Test lesen
@@ -1270,15 +1310,17 @@ Wenn du neugierig bist: Ein E2E-Test hat dieselben drei Teile wie jeder Unit-Tes
 
 ```ts
 test("Login öffnet das Profil", async ({ page }) => {
-  // 1. Vorbereiten: Seite öffnen, Feld ausfüllen
+  // 1. Vorbereiten: Seite öffnen, Felder mit einem Testbenutzer aus dem Seed ausfüllen
   await page.goto("/");
   await page.getByPlaceholder("Username").fill("max");
+  await page.getByPlaceholder("Password").fill("geheim123");
 
   // 2. Ausführen: klicken
   await page.getByRole("button", { name: "Login" }).click();
 
-  // 3. Prüfen: Was sieht der Mensch jetzt?
+  // 3. Prüfen: Was sieht der Mensch jetzt? (Der Name kommt aus der Datenbank.)
   await expect(page).toHaveURL("/profile");
+  await expect(page.getByText("Willkommen, Max Mustermann")).toBeVisible();
 });
 ```
 
@@ -1320,6 +1362,8 @@ Die E2E-Tests aus Aufgabe 11 liegen in `99-summary-project/web-app/e2e/login.spe
 | `npm start` | Shop-API starten → http://localhost:3014/api/produkte |
 | `npm run test:e2e` | E2E-Tests mit Playwright (im Ordner `99-summary-project/web-app`) |
 | `npm run test:e2e:ui` | Playwright-UI-Modus: Schritt für Schritt zuschauen |
+| `npm run db:start` / `npm run db:stop` | Postgres der Web-App starten / stoppen (im Ordner `99-summary-project/web-app`) |
+| `npm run db:seed` | Tabellen aus den Sequelize-Models anlegen + Testbenutzer einfügen |
 | `docker build -t shop-tests .` | Test-Image bauen (Variante B) |
 | `docker run --rm -v "$PWD":/app -v /app/node_modules shop-tests` | Tests im Container |
 
@@ -1363,6 +1407,8 @@ Die E2E-Tests aus Aufgabe 11 liegen in `99-summary-project/web-app/e2e/login.spe
 | `npm start`: `EADDRINUSE` | Port 3014 ist belegt, der Server läuft schon in einem anderen Terminal → dort mit `Strg + C` beenden |
 | Integrationstest: Status 400 statt 201 | Tippfehler im Produktnamen (`kaese`, nicht `käse`) oder `JSON.stringify` vergessen |
 | Integrationstest: falsche Preise (z. B. 50 statt 45) | Aufgabe 3 oder 6 noch nicht erledigt |
+| Seed / E2E: `Keine Verbindung zur Datenbank` oder `Cannot connect to the Docker daemon` | Docker Desktop starten, dann `npm run db:start` |
+| Seed / Docker: `port is already allocated` (5437) | Ein anderer Container benutzt den Port → `docker ps` und den anderen stoppen |
 | Playwright: `Executable doesn't exist` | `npx playwright install chromium` vergessen |
 | Playwright: `Cannot find module '@playwright/test'` | `npm install` im Ordner `99-summary-project/web-app` vergessen |
 | Playwright: `Timed out waiting … from config.webServer` | Die App startet nicht → einmal `npm run dev` von Hand starten und die Fehlermeldung lesen |
@@ -1390,5 +1436,6 @@ Die E2E-Tests aus Aufgabe 11 liegen in `99-summary-project/web-app/e2e/login.spe
 13. Alle Unit-Tests sind grün. Warum kann ein Integrationstest trotzdem rot sein?
 14. Was prüft der Integrationstest aus Aufgabe 10, das ein Unit-Test **nicht** prüfen kann?
 15. Warum ruft der Integrationstest vor jedem Test `datenbankLeeren()` auf?
-16. Was macht Playwright? Was hast du im UI-Modus beim Test „Login … öffnet das Profil“ gesehen?
-17. Warum soll es nur wenige E2E-Tests geben?
+16. Was macht Playwright? Was hast du im UI-Modus beim Test „Login mit richtigen Daten öffnet das Profil“ gesehen?
+17. Warum läuft vor den E2E-Tests jedes Mal das Seed-Skript?
+18. Warum soll es nur wenige E2E-Tests geben?

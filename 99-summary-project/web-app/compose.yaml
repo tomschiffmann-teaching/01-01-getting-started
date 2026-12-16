@@ -1,0 +1,26 @@
+# Postgres-Datenbank für die Web-App (Login mit echten Benutzern)
+#
+# Starten:   npm run db:start     (= docker compose up -d --wait)
+# Befüllen:  npm run db:seed      (Tabellen aus den Sequelize-Models anlegen + Testbenutzer)
+# Stoppen:   npm run db:stop      (= docker compose down)
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: webapp
+      POSTGRES_PASSWORD: geheim123
+      POSTGRES_DB: webapp
+    ports:
+      # 5437 auf deinem Laptop -> 5432 im Container (5436 benutzt schon Kapitel 11)
+      - "5437:5432"
+    volumes:
+      - db-daten:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webapp -d webapp"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-daten:
